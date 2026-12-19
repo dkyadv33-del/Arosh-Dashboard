@@ -680,6 +680,13 @@
         if (Array.isArray(p.transactions)) state.transactions = p.transactions;
         if (Array.isArray(p.parties)) state.parties = p.parties;
         if (Array.isArray(p.catalog)) state.catalog = p.catalog;
+        const validTabs = ['overview', 'accounts', 'parties', 'catalog', 'settings'];
+        if (validTabs.includes(p.activeTab)) state.activeTab = p.activeTab;
+        if (['ledger', 'catalog', 'dues'].includes(p.ovSubTab)) state.ovSubTab = p.ovSubTab;
+      } catch (e) {}
+      try {
+        const h = window.location.hash.replace('#', '');
+        if (['overview', 'accounts', 'parties', 'catalog', 'settings'].includes(h)) state.activeTab = h;
       } catch (e) {}
     }
 
@@ -691,7 +698,9 @@
           accounts: state.accounts,
           transactions: state.transactions,
           parties: state.parties,
-          catalog: state.catalog
+          catalog: state.catalog,
+          activeTab: state.activeTab,
+          ovSubTab: state.ovSubTab
         }));
       } catch (e) {}
     }
@@ -1026,7 +1035,7 @@
 
       const recv = state.parties.filter(p => p.type === 'customer').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
       const pay = state.parties.filter(p => p.type === 'vendor').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
-      document.getElementById('partyTotalReceive').textContent = inr();
+      document.getElementById('partyTotalReceive').textContent = inr(recv);
       document.getElementById('partyTotalPay').textContent = inr(pay);
 
       const list = state.parties.filter(p => state.partyFilter === 'all' || p.type === state.partyFilter);
@@ -1221,7 +1230,12 @@
 
       // Navigation
       document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach(btn => {
-        btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderAll(); });
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          try { history.replaceState(null, '', '#' + state.activeTab); } catch (e) {}
+          saveState();
+          renderAll();
+        });
       });
 
       // Sync button
@@ -1535,7 +1549,7 @@
 
       // Overview sub-tabs
       document.querySelectorAll('.ov-subtab').forEach(btn => {
-        btn.addEventListener('click', () => { state.ovSubTab = btn.dataset.ovTab; renderOverview(); if (window.lucide) lucide.createIcons(); });
+        btn.addEventListener('click', () => { state.ovSubTab = btn.dataset.ovTab; saveState(); renderOverview(); if (window.lucide) lucide.createIcons(); });
       });
 
       // Settle modal helpers & events
