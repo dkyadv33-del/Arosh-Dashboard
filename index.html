@@ -168,8 +168,8 @@
             <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pending Dues</span>
             <span class="w-7 h-7 rounded-lg bg-amber-100/90 text-amber-700 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
           </div>
-          <div id="kpiReceivable" class="text-xl sm:text-2xl font-extrabold text-amber-700">₹0</div>
-          <p id="kpiPayable" class="text-[11px] text-slate-500 mt-1">To pay: ₹0</p>
+          <div id="kpiReceivable" class="text-lg sm:text-xl font-extrabold text-emerald-700">₹0</div>
+          <p id="kpiPayable" class="text-[11px] font-semibold text-rose-600 mt-1">To pay: ₹0</p>
         </div>
       </div>
 
@@ -182,17 +182,18 @@
         <div id="overviewAccountsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- Ledger / Transactions -->
+      <!-- Ledger / Catalog / Dues Panel -->
       <div class="glass-card rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-2.5">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Business Ledger</h2>
-            <p id="txCountLabel" class="text-[11px] text-slate-500">0 transactions</p>
+        <div class="p-4 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-1 bg-white/60 p-1 rounded-xl border border-white/80">
+            <button data-ov-tab="ledger" class="ov-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Ledger</button>
+            <button data-ov-tab="catalog" class="ov-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Catalog</button>
+            <button data-ov-tab="dues" class="ov-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Pending Dues</button>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
+          <div id="ovLedgerControls" class="flex items-center gap-2 flex-wrap">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-              <input id="txSearch" type="text" placeholder="Search party, ref, category..." class="pl-8 pr-3 py-1.5 text-xs bg-white/75 border border-white/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 sm:w-56" />
+              <input id="txSearch" type="text" placeholder="Search party, ref, category..." class="pl-8 pr-3 py-1.5 text-xs bg-white/75 border border-white/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-52" />
             </div>
             <select id="accountFilter" class="bg-white/75 border border-white/80 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <option value="all">All Accounts</option>
@@ -201,8 +202,11 @@
               <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
             </button>
           </div>
+          <p id="txCountLabel" class="text-[11px] text-slate-500 hidden">0 transactions</p>
         </div>
         <div id="txList" class="divide-y divide-slate-200/50"></div>
+        <div id="ovCatalogList" class="hidden divide-y divide-slate-200/50"></div>
+        <div id="ovDuesList" class="hidden divide-y divide-slate-200/50"></div>
       </div>
     </section>
 
@@ -400,6 +404,18 @@
             <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
           </div>
         </div>
+        <div id="txProductRow" class="grid grid-cols-3 gap-2.5 bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-2.5">
+          <div class="col-span-2">
+            <label class="block text-[10px] font-semibold text-emerald-800 mb-1">Product from Catalog (Optional)</label>
+            <select id="txProduct" class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-200 rounded-lg">
+              <option value="">— No product / Manual —</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-800 mb-1">Qty</label>
+            <input id="txQty" type="number" step="1" min="1" value="1" class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-200 rounded-lg" />
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Date</label>
@@ -571,6 +587,39 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: SETTLE / PAY PARTY ==================== -->
+  <div id="settleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="glass-modal w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="settleModalTitle" class="text-base font-bold text-slate-900">Record Payment</h3>
+        <button id="closeSettleModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="settleForm" class="space-y-3">
+        <input id="settlePartyId" type="hidden" />
+        <p id="settlePartyInfo" class="text-xs text-slate-600 bg-white/70 border border-slate-200 rounded-xl px-3 py-2"></p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Amount (₹)</label>
+            <input id="settleAmount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Date</label>
+            <input id="settleDate" type="date" required class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Mode / Account</label>
+          <select id="settleAccount" required class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Note / Ref (Optional)</label>
+          <input id="settleNote" type="text" placeholder="e.g. UPI Ref / Cash paid" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <button type="submit" id="settleSubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm">Confirm & Update Ledger</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
 
@@ -587,6 +636,7 @@
       accountFilter: 'all',
       search: '',
       partyFilter: 'all',
+      ovSubTab: 'ledger',
       catFilter: 'all',
       catSearch: '',
       accounts: [
@@ -768,6 +818,18 @@
         return `<option value="${esc(m)}">${esc(label)}</option>`;
       }).join('');
       monthSel.value = months.includes(prevMonth) ? prevMonth : 'all';
+
+      const settleAcc = document.getElementById('settleAccount');
+      if (settleAcc) settleAcc.innerHTML = state.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${inrSigned(a.balance)})</option>`).join('');
+
+      const txProd = document.getElementById('txProduct');
+      if (txProd) {
+        const prevProd = txProd.value;
+        txProd.innerHTML = `<option value="">— No product / Manual —</option>` + state.catalog.map(p =>
+          `<option value="${esc(p.id)}">${esc(p.name)} · Stock: ${Number(p.stock)||0} · ${inr(p.sellingPrice)}</option>`
+        ).join('');
+        if (state.catalog.some(p => p.id === prevProd)) txProd.value = prevProd;
+      }
     }
 
     function renderOverview() {
@@ -798,7 +860,7 @@
       document.getElementById('kpiSalesCount').textContent = `${salesCount} ${salesCount === 1 ? 'entry' : 'entries'}`;
       document.getElementById('kpiExpenses').textContent = inr(totalExp);
       document.getElementById('kpiExpenseCount').textContent = `${expCount} ${expCount === 1 ? 'entry' : 'entries'}`;
-      document.getElementById('kpiReceivable').textContent = inr(pendingReceive);
+      document.getElementById('kpiReceivable').textContent = `Recv: ${inr(pendingReceive)}`;
       document.getElementById('kpiPayable').textContent = `To pay: ${inr(pendingPay)}`;
 
       // Accounts snapshot
@@ -868,6 +930,61 @@
                 <button data-del-tx="${esc(t.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete entry">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Overview sub-tab toggle
+      document.querySelectorAll('.ov-subtab').forEach(btn => {
+        const active = btn.dataset.ovTab === state.ovSubTab;
+        btn.className = `ov-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+      document.getElementById('ovLedgerControls').classList.toggle('hidden', state.ovSubTab !== 'ledger');
+      document.getElementById('txList').classList.toggle('hidden', state.ovSubTab !== 'ledger');
+      document.getElementById('ovCatalogList').classList.toggle('hidden', state.ovSubTab !== 'catalog');
+      document.getElementById('ovDuesList').classList.toggle('hidden', state.ovSubTab !== 'dues');
+
+      // Render Overview Catalog Stock list
+      const ovCat = document.getElementById('ovCatalogList');
+      if (!state.catalog.length) {
+        ovCat.innerHTML = `<div class="py-10 px-4 text-center text-xs text-slate-500">Catalog abhi khaali hai — <strong>Catalog</strong> tab mein product add karo.</div>`;
+      } else {
+        ovCat.innerHTML = state.catalog.map(p => {
+          const st = Number(p.stock) || 0;
+          const badgeCls = st <= 0 ? 'bg-rose-100 text-rose-700' : (st <= 5 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+          return `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-white/40">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900 truncate">${esc(p.name)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${p.sku ? `#${esc(p.sku)} · ` : ''}Sell: ${inr(p.sellingPrice)} · Profit/pc: ${inrSigned((Number(p.sellingPrice)||0) - (Number(p.purchasePrice)||0))}</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeCls}">Stock: ${st}</span>
+                <button data-sell-prod="${esc(p.id)}" ${st <= 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white">Sell</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Render Overview Pending Dues list
+      const ovDues = document.getElementById('ovDuesList');
+      const openDues = state.parties.filter(p => ((Number(p.total)||0) - (Number(p.paid)||0)) > 0);
+      if (!openDues.length) {
+        ovDues.innerHTML = `<div class="py-10 px-4 text-center text-xs text-slate-500">Koi pending due nahi hai!</div>`;
+      } else {
+        ovDues.innerHTML = openDues.map(p => {
+          const due = Math.max(0, (Number(p.total)||0) - (Number(p.paid)||0));
+          const isCust = p.type === 'customer';
+          return `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-white/40">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900 truncate">${esc(p.name)} <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ml-1 ${isCust ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isCust ? 'Receive' : 'Pay'}</span></p>
+                <p class="text-[11px] text-slate-500">${p.dueDate ? `Due ${esc(p.dueDate)} · ` : ''}Total: ${inr(p.total)} · Paid: ${inr(p.paid)}</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-sm font-bold ${isCust ? 'text-emerald-700' : 'text-rose-600'}">${inr(due)}</span>
+                <button data-settle-party="${esc(p.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white">${isCust ? 'Receive' : 'Pay'}</button>
               </div>
             </div>`;
         }).join('');
@@ -1056,9 +1173,12 @@
                 <span class="min-w-[2.5rem] text-center text-sm font-extrabold text-slate-900">${st}</span>
                 <button data-stock-inc="${esc(p.id)}" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-sm flex items-center justify-center">+</button>
               </div>
-              <div class="text-right">
-                <p class="text-[10px] text-slate-500">Stock Profit (${margin}%)</p>
-                <p class="text-xs font-extrabold ${stockProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}">${inrSigned(stockProfit)}</p>
+              <div class="flex items-center gap-2">
+                <div class="text-right">
+                  <p class="text-[10px] text-slate-500">Profit (${margin}%)</p>
+                  <p class="text-xs font-extrabold ${stockProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}">${inrSigned(stockProfit)}</p>
+                </div>
+                <button data-sell-prod="${esc(p.id)}" ${st <= 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white transition-all">Sell</button>
               </div>
             </div>
           </div>`;
@@ -1137,6 +1257,23 @@
         };
         if (tx.amount <= 0) return;
 
+        // If a Catalog product is selected on a Sale, reduce its stock automatically
+        const prodId = document.getElementById('txProduct').value;
+        const qty = Math.max(1, parseInt(document.getElementById('txQty').value, 10) || 1);
+        if (tx.type === 'income' && prodId) {
+          const prod = state.catalog.find(x => x.id === prodId);
+          if (prod) {
+            if ((Number(prod.stock) || 0) < qty) {
+              showToast(`Sirf ${Number(prod.stock)||0} stock available hai!`);
+              return;
+            }
+            prod.stock = Math.max(0, (Number(prod.stock) || 0) - qty);
+            tx.productId = prod.id;
+            tx.qty = qty;
+            tx.note = tx.note ? `${qty}x ${prod.name} · ${tx.note}` : `${qty}x ${prod.name}`;
+          }
+        }
+
         // Update selected account balance automatically
         const acc = state.accounts.find(a => a.id === tx.accountId);
         if (acc) acc.balance = Number(acc.balance || 0) + (tx.type === 'income' ? tx.amount : -tx.amount);
@@ -1144,6 +1281,8 @@
         state.transactions.unshift(tx);
         saveState(); renderAll(); closeModal('txModal');
         document.getElementById('txForm').reset();
+        document.getElementById('txQty').value = 1;
+        document.getElementById('txProductRow').classList.remove('hidden');
 
         if (state.sheetUrl) {
           pushPost({
@@ -1162,7 +1301,8 @@
             action: 'saveState',
             businessName: state.businessName,
             accounts: state.accounts,
-            parties: state.parties
+            parties: state.parties,
+            catalog: state.catalog
           });
           showToast('Entry saved & synced to Arosh Sheet!');
         } else {
@@ -1178,6 +1318,10 @@
         if (!target) return;
         const acc = state.accounts.find(a => a.id === target.accountId);
         if (acc) acc.balance = Number(acc.balance || 0) - (target.type === 'income' ? target.amount : -target.amount);
+        if (target.productId && target.qty) {
+          const prod = state.catalog.find(x => x.id === target.productId);
+          if (prod) prod.stock = (Number(prod.stock) || 0) + Number(target.qty);
+        }
         state.transactions = state.transactions.filter(t => t.id !== target.id);
         saveState(); renderAll();
         if (state.sheetUrl) {
@@ -1193,7 +1337,8 @@
             action: 'saveState',
             businessName: state.businessName,
             accounts: state.accounts,
-            parties: state.parties
+            parties: state.parties,
+            catalog: state.catalog
           });
           showToast('Deleted & synced to Sheet!');
         } else {
@@ -1274,8 +1419,7 @@
         const ep = e.target.closest('[data-edit-party]');
         const dp = e.target.closest('[data-del-party]');
         if (sp) {
-          const p = state.parties.find(x => x.id === sp.dataset.settleParty);
-          if (p) { p.paid = Number(p.total) || 0; saveState(); renderAll(); pushAllStateToSheet(); showToast(`${p.name} marked paid!`); }
+          openSettleModal(sp.dataset.settleParty);
         } else if (ep) {
           const p = state.parties.find(x => x.id === ep.dataset.editParty);
           if (!p) return;
@@ -1387,6 +1531,134 @@
           state.catalog.unshift(obj);
         }
         saveState(); renderCatalogTab(); if (window.lucide) lucide.createIcons(); closeModal('productModal'); pushAllStateToSheet();
+      });
+
+      // Overview sub-tabs
+      document.querySelectorAll('.ov-subtab').forEach(btn => {
+        btn.addEventListener('click', () => { state.ovSubTab = btn.dataset.ovTab; renderOverview(); if (window.lucide) lucide.createIcons(); });
+      });
+
+      // Settle modal helpers & events
+      function openSettleModal(partyId) {
+        const p = state.parties.find(x => x.id === partyId);
+        if (!p) return;
+        const due = Math.max(0, (Number(p.total)||0) - (Number(p.paid)||0));
+        const isCust = p.type === 'customer';
+        document.getElementById('settlePartyId').value = p.id;
+        document.getElementById('settleModalTitle').textContent = isCust ? `Receive from ${p.name}` : `Pay to ${p.name}`;
+        document.getElementById('settlePartyInfo').textContent = `${isCust ? 'Customer Receivable' : 'Vendor Payable'} · Total: ${inr(p.total)} · Paid: ${inr(p.paid)} · Due: ${inr(due)}`;
+        document.getElementById('settleAmount').value = due.toFixed(2);
+        document.getElementById('settleAmount').max = due.toFixed(2);
+        document.getElementById('settleDate').value = todayISO();
+        document.getElementById('settleNote').value = '';
+        document.getElementById('settleSubmitBtn').textContent = isCust ? 'Receive & Add to Account' : 'Pay & Deduct from Account';
+        populateDropdowns();
+        openModal('settleModal');
+      }
+
+      document.getElementById('closeSettleModalBtn').addEventListener('click', () => closeModal('settleModal'));
+      document.getElementById('ovDuesList').addEventListener('click', e => {
+        const sp = e.target.closest('[data-settle-party]');
+        if (sp) openSettleModal(sp.dataset.settleParty);
+      });
+
+      document.getElementById('settleForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const pid = document.getElementById('settlePartyId').value;
+        const p = state.parties.find(x => x.id === pid);
+        if (!p) return;
+        const amt = parseFloat(document.getElementById('settleAmount').value) || 0;
+        const accId = document.getElementById('settleAccount').value;
+        const date = document.getElementById('settleDate').value || todayISO();
+        const note = document.getElementById('settleNote').value.trim();
+        if (amt <= 0) return;
+
+        const isCust = p.type === 'customer';
+        p.paid = Math.min(Number(p.total) || amt, (Number(p.paid) || 0) + amt);
+
+        const acc = state.accounts.find(a => a.id === accId);
+        if (acc) acc.balance = Number(acc.balance || 0) + (isCust ? amt : -amt);
+
+        const tx = {
+          id: 'tx_' + Date.now(),
+          type: isCust ? 'income' : 'expense',
+          amount: amt,
+          date: date,
+          accountId: accId,
+          party: p.name,
+          category: isCust ? 'Sales / Revenue' : 'Inventory / Purchase',
+          ref: '',
+          note: note || (isCust ? 'Party payment received' : 'Vendor due paid'),
+          source: 'Party Settle'
+        };
+        state.transactions.unshift(tx);
+        saveState(); renderAll(); closeModal('settleModal');
+
+        if (state.sheetUrl) {
+          pushPost({
+            action: 'addTx',
+            date: tx.date,
+            type: tx.type === 'income' ? 'Income' : 'Expense',
+            amount: tx.amount,
+            accountName: getAccountById(tx.accountId).name,
+            party: tx.party,
+            category: tx.category,
+            ref: '',
+            note: tx.note,
+            source: tx.source
+          });
+          pushPost({
+            action: 'saveState',
+            businessName: state.businessName,
+            accounts: state.accounts,
+            parties: state.parties,
+            catalog: state.catalog
+          });
+          showToast(`${p.name}: ${inr(amt)} ${isCust ? 'received' : 'paid'} & synced!`);
+        } else {
+          showToast(`${p.name}: ${inr(amt)} updated locally!`);
+        }
+      });
+
+      // Product selector auto-calc in Add Entry modal
+      function syncTxProductPrice() {
+        const prodId = document.getElementById('txProduct').value;
+        const qty = Math.max(1, parseInt(document.getElementById('txQty').value, 10) || 1);
+        if (!prodId) return;
+        const prod = state.catalog.find(x => x.id === prodId);
+        if (!prod) return;
+        document.getElementById('txAmount').value = ((Number(prod.sellingPrice) || 0) * qty).toFixed(2);
+        document.getElementById('txCategory').value = 'Sales / Revenue';
+      }
+      document.getElementById('txType').addEventListener('change', e => {
+        document.getElementById('txProductRow').classList.toggle('hidden', e.target.value !== 'income');
+      });
+      document.getElementById('txProduct').addEventListener('change', syncTxProductPrice);
+      document.getElementById('txQty').addEventListener('input', syncTxProductPrice);
+
+      // Quick Sell button from Overview Catalog & Catalog Tab
+      function openQuickSell(prodId) {
+        const prod = state.catalog.find(x => x.id === prodId);
+        if (!prod) return;
+        populateDropdowns();
+        document.getElementById('txForm').reset();
+        document.getElementById('txDate').value = todayISO();
+        document.getElementById('txType').value = 'income';
+        document.getElementById('txProductRow').classList.remove('hidden');
+        document.getElementById('txProduct').value = prod.id;
+        document.getElementById('txQty').value = 1;
+        document.getElementById('txAmount').value = (Number(prod.sellingPrice) || 0).toFixed(2);
+        document.getElementById('txCategory').value = 'Sales / Revenue';
+        document.getElementById('txParty').value = '';
+        openModal('txModal');
+      }
+      document.getElementById('ovCatalogList').addEventListener('click', e => {
+        const sb = e.target.closest('[data-sell-prod]');
+        if (sb) openQuickSell(sb.dataset.sellProd);
+      });
+      document.getElementById('catalogGrid').addEventListener('click', e => {
+        const sb = e.target.closest('[data-sell-prod]');
+        if (sb) openQuickSell(sb.dataset.sellProd);
       });
 
       // Settings & Backup
