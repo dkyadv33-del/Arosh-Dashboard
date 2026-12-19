@@ -1026,7 +1026,7 @@
 
       const recv = state.parties.filter(p => p.type === 'customer').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
       const pay = state.parties.filter(p => p.type === 'vendor').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
-      document.getElementById('partyTotalReceive').textContent = inr(recv);
+      document.getElementById('partyTotalReceive').textContent = inr();
       document.getElementById('partyTotalPay').textContent = inr(pay);
 
       const list = state.parties.filter(p => state.partyFilter === 'all' || p.type === state.partyFilter);
