@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arosh • Business Tracker & Live Sheet Sync</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #ecfdf5;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(110, 231, 183, 0.42) 0px, transparent 52%),
+        radial-gradient(at 100% 0%, rgba(125, 211, 252, 0.45) 0px, transparent 48%),
+        radial-gradient(at 85% 95%, rgba(165, 180, 252, 0.38) 0px, transparent 50%),
+        radial-gradient(at 10% 85%, rgba(167, 243, 208, 0.45) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-color: rgba(255, 255, 255, 0.78) !important;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.60);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .glass-card:hover {
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+    }
+    .tab-active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #047857;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
+    }
+    .tab-inactive {
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.45);
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen pb-24 md:pb-10">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass-nav border-b">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerBizName" class="text-base font-bold tracking-tight text-slate-900 truncate">Arosh Business</h1>
+          <p id="syncStatusSub" class="text-[11px] text-slate-500 truncate">Live Sheet Sync · Ready</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-white/50 p-1 rounded-xl border border-white/70">
+        <button data-tab="overview" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+        </button>
+        <button data-tab="accounts" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="landmark" class="w-4 h-4"></i> Accounts
+        </button>
+        <button data-tab="parties" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="users" class="w-4 h-4"></i> Parties & Dues
+        </button>
+        <button data-tab="settings" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="settings" class="w-4 h-4"></i> Sync & Backup
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="syncSheetBtn" class="bg-white/70 hover:bg-white active:scale-95 text-slate-700 text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 border border-white/80 shadow-sm transition-all" title="Sync from Google Sheet">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button id="openAddTxBtn" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Add Entry</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-4 space-y-5">
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+
+      <!-- Filter Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button data-filter-type="all" class="type-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap">All</button>
+          <button data-filter-type="income" class="type-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap">Sales / Income</button>
+          <button data-filter-type="expense" class="type-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap">Expenses</button>
+        </div>
+        <select id="monthFilter" class="bg-white/75 border border-white/80 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="all">All Months</option>
+        </select>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Net Profit</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-100/90 text-emerald-700 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiProfit" class="text-xl sm:text-2xl font-extrabold text-slate-900">₹0</div>
+          <p id="kpiMargin" class="text-[11px] text-slate-500 mt-1">Margin: 0%</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Sales</span>
+            <span class="w-7 h-7 rounded-lg bg-sky-100/90 text-sky-700 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiSales" class="text-xl sm:text-2xl font-extrabold text-sky-700">₹0</div>
+          <p id="kpiSalesCount" class="text-[11px] text-slate-500 mt-1">0 entries</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Expenses</span>
+            <span class="w-7 h-7 rounded-lg bg-rose-100/90 text-rose-700 flex items-center justify-center"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiExpenses" class="text-xl sm:text-2xl font-extrabold text-rose-600">₹0</div>
+          <p id="kpiExpenseCount" class="text-[11px] text-slate-500 mt-1">0 entries</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pending Dues</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-100/90 text-amber-700 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiReceivable" class="text-xl sm:text-2xl font-extrabold text-amber-700">₹0</div>
+          <p id="kpiPayable" class="text-[11px] text-slate-500 mt-1">To pay: ₹0</p>
+        </div>
+      </div>
+
+      <!-- Accounts Snapshot -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="text-sm font-bold text-slate-800">Business Accounts Balance</h2>
+          <span id="totalCashBadge" class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-full">Total: ₹0</span>
+        </div>
+        <div id="overviewAccountsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Ledger / Transactions -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Business Ledger</h2>
+            <p id="txCountLabel" class="text-[11px] text-slate-500">0 transactions</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+              <input id="txSearch" type="text" placeholder="Search party, ref, category..." class="pl-8 pr-3 py-1.5 text-xs bg-white/75 border border-white/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 sm:w-56" />
+            </div>
+            <select id="accountFilter" class="bg-white/75 border border-white/80 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">All Accounts</option>
+            </select>
+            <button id="exportCsvBtn" class="bg-white/75 hover:bg-white border border-white/80 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+            </button>
+          </div>
+        </div>
+        <div id="txList" class="divide-y divide-slate-200/50"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ACCOUNTS ==================== -->
+    <section id="tab-accounts" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Business Accounts</h2>
+          <p class="text-xs text-slate-500">Bank, UPI, Wallet ya Cash balances yahan edit karo — Sheet mein auto-sync hoga.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="openAddAccountBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Account
+          </button>
+          <button id="saveAllAccountsBtn" class="bg-white/80 hover:bg-white border border-white text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Save All to Sheet
+          </button>
+        </div>
+      </div>
+      <div id="accountsManageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: PARTIES & DUES ==================== -->
+    <section id="tab-parties" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Customers & Vendors (Udhaar)</h2>
+          <p class="text-xs text-slate-500">Pending payments track karo — lene hain (Receivable) ya dene hain (Payable).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button data-party-filter="all" class="party-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">All</button>
+          <button data-party-filter="customer" class="party-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">Customers</button>
+          <button data-party-filter="vendor" class="party-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">Vendors</button>
+          <button id="openAddPartyBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Party
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">To Receive (Customers)</p>
+          <p id="partyTotalReceive" class="text-xl font-extrabold text-emerald-700 mt-1">₹0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">To Pay (Vendors)</p>
+          <p id="partyTotalPay" class="text-xl font-extrabold text-rose-600 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <div id="partiesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: SETTINGS & SYNC ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5 space-y-4 max-w-2xl">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Google Sheet Live Sync</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Apni <strong>Arosh</strong> Google Sheet ke Apps Script Web App ka <code>/exec</code> URL yahan paste karke Save karo.</p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+            <input id="settingBizName" type="text" placeholder="Arosh" class="w-full px-3 py-2 text-sm bg-white/80 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Apps Script Web App URL (<code>.../exec</code>)</label>
+            <input id="settingSheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs font-mono bg-white/80 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="saveSettingsBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Settings
+            </button>
+            <button id="pushAllStateBtn" class="bg-white/80 hover:bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Push All to Sheet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-3 max-w-2xl">
+        <h3 class="text-sm font-bold text-slate-900">Backup & Restore</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="exportJsonBtn" class="bg-white/80 hover:bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
+          </button>
+          <label class="bg-white/80 hover:bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON Backup
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-nav border-t px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1">
+      <button data-tab="overview" class="nav-btn-mob flex flex-col items-center py-1.5 rounded-xl text-[10px] font-semibold">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i> Overview
+      </button>
+      <button data-tab="accounts" class="nav-btn-mob flex flex-col items-center py-1.5 rounded-xl text-[10px] font-semibold">
+        <i data-lucide="landmark" class="w-5 h-5 mb-0.5"></i> Accounts
+      </button>
+      <button data-tab="parties" class="nav-btn-mob flex flex-col items-center py-1.5 rounded-xl text-[10px] font-semibold">
+        <i data-lucide="users" class="w-5 h-5 mb-0.5"></i> Parties
+      </button>
+      <button data-tab="settings" class="nav-btn-mob flex flex-col items-center py-1.5 rounded-xl text-[10px] font-semibold">
+        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i> Sync
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: ADD TRANSACTION ==================== -->
+  <div id="txModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="glass-modal w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Business Entry</h3>
+        <button id="closeTxModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="txForm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
+            <select id="txType" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl">
+              <option value="income">Sale / Income (+)</option>
+              <option value="expense">Expense (-)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Amount (₹)</label>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Date</label>
+            <input id="txDate" type="date" required class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Account</label>
+            <select id="txAccount" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Party / Customer / Vendor</label>
+          <input id="txParty" type="text" required placeholder="e.g. Client Name / Supplier" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
+            <select id="txCategory" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl">
+              <option value="Sales / Revenue">Sales / Revenue</option>
+              <option value="Inventory / Purchase">Inventory / Purchase</option>
+              <option value="Packaging">Packaging</option>
+              <option value="Shipping / Courier">Shipping / Courier</option>
+              <option value="Marketing / Ads">Marketing / Ads</option>
+              <option value="Rent / Utilities">Rent / Utilities</option>
+              <option value="Salary / Staff">Salary / Staff</option>
+              <option value="Software / Tools">Software / Tools</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Invoice / Ref #</label>
+            <input id="txRef" type="text" placeholder="Optional" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Note (Optional)</label>
+          <input id="txNote" type="text" placeholder="Item details or remark" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm transition-all">Save Entry & Sync</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT ACCOUNT ==================== -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="glass-modal w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="accountModalTitle" class="text-base font-bold text-slate-900">Edit Account</h3>
+        <button id="closeAccountModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="accountForm" class="space-y-3">
+        <input id="accId" type="hidden" />
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Name</label>
+          <input id="accName" type="text" required placeholder="e.g. HDFC Current A/c" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
+            <select id="accKind" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl">
+              <option value="Bank">Bank</option>
+              <option value="UPI / QR">UPI / QR</option>
+              <option value="Cash">Cash</option>
+              <option value="Wallet">Wallet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Color</label>
+            <input id="accColor" type="color" value="#059669" class="w-full h-[38px] p-1 bg-white border border-slate-200 rounded-xl cursor-pointer" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Current Balance (₹)</label>
+          <input id="accBalance" type="number" step="0.01" required value="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm">Save Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT PARTY ==================== -->
+  <div id="partyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="glass-modal w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="partyModalTitle" class="text-base font-bold text-slate-900">Add Party</h3>
+        <button id="closePartyModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="partyForm" class="space-y-3">
+        <input id="partyId" type="hidden" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Party Type</label>
+            <select id="partyType" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl">
+              <option value="customer">Customer (Receive)</option>
+              <option value="vendor">Vendor (Pay)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Due Date</label>
+            <input id="partyDue" type="date" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Party / Business Name</label>
+          <input id="partyName" type="text" required placeholder="e.g. Sharma Traders" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Bill (₹)</label>
+            <input id="partyTotal" type="number" step="0.01" min="0" required value="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Paid / Received (₹)</label>
+            <input id="partyPaid" type="number" step="0.01" min="0" required value="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Phone / Note</label>
+          <input id="partyNote" type="text" placeholder="Optional phone or invoice note" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm">Save Party</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'arosh_biz_live_v1';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbzd-jii1HrJv9uaa6DTMUEOAg7B7MmcrExL7gjM3Brx7v6jF-83BoipzbcWs6D84Lm5/exec';
+
+    const state = {
+      businessName: 'Arosh',
+      sheetUrl: DEFAULT_SHEET_URL,
+      activeTab: 'overview',
+      typeFilter: 'all',
+      monthFilter: 'all',
+      accountFilter: 'all',
+      search: '',
+      partyFilter: 'all',
+      accounts: [
+        { id: 'acc_bank', name: 'Business Current A/c', kind: 'Bank', color: '#059669', balance: 0 },
+        { id: 'acc_upi', name: 'Business UPI / QR', kind: 'UPI / QR', color: '#0284c7', balance: 0 },
+        { id: 'acc_cash', name: 'Cash in Hand', kind: 'Cash', color: '#d97706', balance: 0 }
+      ],
+      transactions: [],
+      parties: []
+    };
+
+    const inr = n => {
+      const val = Number(n) || 0;
+      return '₹' + Math.abs(val).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    };
+    const inrSigned = n => {
+      const val = Number(n) || 0;
+      return (val < 0 ? '-' : '') + inr(val);
+    };
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.businessName) state.businessName = p.businessName;
+        if (typeof p.sheetUrl === 'string') state.sheetUrl = p.sheetUrl;
+        if (Array.isArray(p.accounts) && p.accounts.length) state.accounts = p.accounts;
+        if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+        if (Array.isArray(p.parties)) state.parties = p.parties;
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          businessName: state.businessName,
+          sheetUrl: state.sheetUrl,
+          accounts: state.accounts,
+          transactions: state.transactions,
+          parties: state.parties
+        }));
+      } catch (e) {}
+    }
+
+    function getAccountById(id) {
+      return state.accounts.find(a => a.id === id) || state.accounts[0] || { id: 'acc_default', name: 'General', kind: 'Bank', color: '#059669', balance: 0 };
+    }
+
+    function findAccountIdByName(name) {
+      const low = String(name || '').toLowerCase();
+      const match = state.accounts.find(a => a.name.toLowerCase() === low) ||
+                    state.accounts.find(a => low.includes(a.kind.toLowerCase()));
+      return match ? match.id : (state.accounts[0] ? state.accounts[0].id : 'acc_bank');
+    }
+
+    // ==================== GOOGLE SHEET SYNC ====================
+    async function pushPost(payload, okMsg) {
+      if (!state.sheetUrl) return false;
+      try {
+        await fetch(state.sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (okMsg) showToast(okMsg);
+        return true;
+      } catch (e) {
+        if (okMsg) showToast('Saved locally — Sheet sync failed.');
+        return false;
+      }
+    }
+
+    async function pushAllStateToSheet() {
+      if (!state.sheetUrl) {
+        showToast('Saved locally! Add Sheet URL in Sync tab.');
+        return;
+      }
+      showToast('Saving to Arosh Sheet...');
+      await pushPost({
+        action: 'saveState',
+        businessName: state.businessName,
+        accounts: state.accounts,
+        parties: state.parties
+      }, 'Saved to Arosh Sheet!');
+    }
+
+    async function syncFromSheet(showMsg) {
+      if (!state.sheetUrl) {
+        document.getElementById('syncStatusSub').textContent = 'Local mode · Add URL in Sync tab';
+        if (showMsg) showToast('Pehle Sync tab mein Web App URL save karo');
+        return;
+      }
+      const icon = document.querySelector('#syncSheetBtn i');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const res = await fetch(state.sheetUrl + (state.sheetUrl.includes('?') ? '&' : '?') + 't=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (Array.isArray(data.accounts) && data.accounts.length) state.accounts = data.accounts;
+        if (Array.isArray(data.parties)) state.parties = data.parties;
+        if (Array.isArray(data.transactions)) {
+          state.transactions = data.transactions.map((t, i) => ({
+            id: t.id || ('sheet_' + i),
+            date: String(t.date || todayISO()).slice(0, 10),
+            type: String(t.type || 'expense').toLowerCase() === 'income' ? 'income' : 'expense',
+            amount: Number(t.amount) || 0,
+            accountId: findAccountIdByName(t.accountName),
+            party: String(t.party || 'General'),
+            category: String(t.category || 'Other'),
+            ref: String(t.ref || ''),
+            note: String(t.note || ''),
+            source: String(t.source || 'Sheet')
+          })).filter(t => t.amount > 0);
+        }
+        saveState();
+        renderAll();
+        document.getElementById('syncStatusSub').textContent = `Synced · ${state.transactions.length} entries`;
+        if (showMsg) showToast(`Synced ${state.transactions.length} entries from Sheet!`);
+      } catch (e) {
+        document.getElementById('syncStatusSub').textContent = 'Sync check failed — verify URL';
+        if (showMsg) showToast('Sync failed — Apps Script URL check karo');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    // ==================== RENDERING ====================
+    function renderHeaderAndNav() {
+      document.getElementById('headerBizName').textContent = `${state.businessName} Business`;
+      document.getElementById('settingBizName').value = state.businessName;
+      document.getElementById('settingSheetUrl').value = state.sheetUrl;
+
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + state.activeTab).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 ${active ? 'tab-active' : 'tab-inactive'}`;
+      });
+      document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn-mob flex flex-col items-center py-1.5 rounded-xl text-[10px] font-semibold transition-all ${active ? 'text-emerald-700 bg-white/80 shadow-sm' : 'text-slate-500'}`;
+      });
+    }
+
+    function populateDropdowns() {
+      const accSel = document.getElementById('txAccount');
+      const accFilter = document.getElementById('accountFilter');
+      const prevFilter = state.accountFilter;
+      accSel.innerHTML = state.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      accFilter.innerHTML = `<option value="all">All Accounts</option>` + state.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      accFilter.value = state.accounts.some(a => a.id === prevFilter) ? prevFilter : 'all';
+
+      const monthSel = document.getElementById('monthFilter');
+      const months = Array.from(new Set(state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+      const prevMonth = state.monthFilter;
+      monthSel.innerHTML = `<option value="all">All Months</option>` + months.map(m => {
+        const d = new Date(m + '-01');
+        const label = isNaN(d.getTime()) ? m : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        return `<option value="${esc(m)}">${esc(label)}</option>`;
+      }).join('');
+      monthSel.value = months.includes(prevMonth) ? prevMonth : 'all';
+    }
+
+    function renderOverview() {
+      // Filter pills
+      document.querySelectorAll('.type-pill').forEach(btn => {
+        const active = btn.dataset.filterType === state.typeFilter;
+        btn.className = `type-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white/65 text-slate-700 border-white/80 hover:bg-white'}`;
+      });
+
+      const byMonth = state.monthFilter === 'all'
+        ? state.transactions
+        : state.transactions.filter(t => (t.date || '').slice(0, 7) === state.monthFilter);
+
+      const totalSales = byMonth.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const salesCount = byMonth.filter(t => t.type === 'income').length;
+      const totalExp = byMonth.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const expCount = byMonth.filter(t => t.type === 'expense').length;
+      const netProfit = totalSales - totalExp;
+      const margin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : '0';
+
+      const pendingReceive = state.parties.filter(p => p.type === 'customer').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
+      const pendingPay = state.parties.filter(p => p.type === 'vendor').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
+
+      document.getElementById('kpiProfit').textContent = inrSigned(netProfit);
+      document.getElementById('kpiProfit').className = `text-xl sm:text-2xl font-extrabold ${netProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+      document.getElementById('kpiMargin').textContent = `Margin: ${margin}%`;
+      document.getElementById('kpiSales').textContent = inr(totalSales);
+      document.getElementById('kpiSalesCount').textContent = `${salesCount} ${salesCount === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('kpiExpenses').textContent = inr(totalExp);
+      document.getElementById('kpiExpenseCount').textContent = `${expCount} ${expCount === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('kpiReceivable').textContent = inr(pendingReceive);
+      document.getElementById('kpiPayable').textContent = `To pay: ${inr(pendingPay)}`;
+
+      // Accounts snapshot
+      const totalBal = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      document.getElementById('totalCashBadge').textContent = `Total: ${inrSigned(totalBal)}`;
+      document.getElementById('overviewAccountsGrid').innerHTML = state.accounts.map(a => {
+        const accIn = byMonth.filter(t => t.accountId === a.id && t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const accOut = byMonth.filter(t => t.accountId === a.id && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        return `
+          <div class="glass-card rounded-2xl p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${esc(a.color || '#059669')}"></span>
+                <span class="text-sm font-bold text-slate-900 truncate">${esc(a.name)}</span>
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100/80 text-slate-600 shrink-0">${esc(a.kind)}</span>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900">${inrSigned(a.balance)}</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/50">
+              <span class="text-emerald-700 font-semibold">In: ${inr(accIn)}</span>
+              <span class="text-rose-600 font-semibold">Out: ${inr(accOut)}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Filtered transactions
+      const q = state.search.toLowerCase();
+      const filtered = byMonth.filter(t => {
+        if (state.typeFilter !== 'all' && t.type !== state.typeFilter) return false;
+        if (state.accountFilter !== 'all' && t.accountId !== state.accountFilter) return false;
+        if (q) {
+          const acc = getAccountById(t.accountId).name.toLowerCase();
+          const hay = `${t.party} ${t.category} ${t.ref} ${t.note} ${acc}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('txCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'transaction' : 'transactions'}`;
+      const txList = document.getElementById('txList');
+      if (!filtered.length) {
+        txList.innerHTML = `
+          <div class="py-12 px-4 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center mx-auto">
+              <i data-lucide="receipt" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">Koi entry nahi mili</p>
+            <p class="text-xs text-slate-500">Upar <strong>+ Add Entry</strong> daba ke pehli sale ya expense add karo.</p>
+          </div>`;
+      } else {
+        txList.innerHTML = filtered.map(t => {
+          const acc = getAccountById(t.accountId);
+          const isInc = t.type === 'income';
+          return `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-white/40 transition-colors">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isInc ? 'bg-emerald-100/90 text-emerald-700' : 'bg-rose-100/90 text-rose-600'}">
+                  <i data-lucide="${isInc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 truncate">${esc(t.party)}${t.ref ? ` <span class="text-[11px] font-normal text-slate-400">#${esc(t.ref)}</span>` : ''}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${esc(t.date)} · ${esc(acc.name)} · ${esc(t.category)}${t.note ? ` · ${esc(t.note)}` : ''}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-sm font-bold ${isInc ? 'text-emerald-700' : 'text-rose-600'}">${isInc ? '+' : '-'}${inr(t.amount)}</span>
+                <button data-del-tx="${esc(t.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete entry">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function renderAccountsTab() {
+      const grid = document.getElementById('accountsManageGrid');
+      grid.innerHTML = state.accounts.map(a => `
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0" style="background:${esc(a.color || '#059669')}">
+                <i data-lucide="${a.kind === 'Cash' ? 'banknote' : a.kind === 'UPI / QR' ? 'qr-code' : 'landmark'}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-slate-900 truncate">${esc(a.name)}</h3>
+                <p class="text-[11px] text-slate-500">${esc(a.kind)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button data-edit-acc="${esc(a.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-emerald-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              ${state.accounts.length > 1 ? `<button data-del-acc="${esc(a.id)}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/50">
+            <p class="text-[11px] text-slate-500">Current Balance</p>
+            <p class="text-xl font-extrabold text-slate-900">${inrSigned(a.balance)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPartiesTab() {
+      document.querySelectorAll('.party-pill').forEach(btn => {
+        const active = btn.dataset.partyFilter === state.partyFilter;
+        btn.className = `party-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white/65 text-slate-700 border-white/80 hover:bg-white'}`;
+      });
+
+      const recv = state.parties.filter(p => p.type === 'customer').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
+      const pay = state.parties.filter(p => p.type === 'vendor').reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.paid) || 0)), 0);
+      document.getElementById('partyTotalReceive').textContent = inr(recv);
+      document.getElementById('partyTotalPay').textContent = inr(pay);
+
+      const list = state.parties.filter(p => state.partyFilter === 'all' || p.type === state.partyFilter);
+      const grid = document.getElementById('partiesGrid');
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="md:col-span-2 glass-card rounded-2xl py-12 px-4 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center mx-auto">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">Abhi koi Customer/Vendor added nahi hai</p>
+            <p class="text-xs text-slate-500">Upar <strong>+ Add Party</strong> se udhaar aur due date track karo.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const total = Number(p.total) || 0;
+        const paid = Number(p.paid) || 0;
+        const due = Math.max(0, total - paid);
+        const isCust = p.type === 'customer';
+        const status = due <= 0 ? 'Settled' : (paid > 0 ? 'Partial' : 'Pending');
+        const badgeCls = status === 'Settled' ? 'bg-emerald-100 text-emerald-700' : status === 'Partial' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 100;
+
+        return `
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-slate-900 truncate">${esc(p.name)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCls}">${status}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${isCust ? 'Customer · Receive' : 'Vendor · Pay'}${p.dueDate ? ` · Due ${esc(p.dueDate)}` : ''}${p.note ? ` · ${esc(p.note)}` : ''}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${due > 0 ? `<button data-settle-party="${esc(p.id)}" class="px-2 py-1 text-[10px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg">Mark Paid</button>` : ''}
+                <button data-edit-party="${esc(p.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-emerald-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button data-del-party="${esc(p.id)}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center bg-white/50 rounded-xl p-2 border border-white/70">
+              <div><p class="text-[10px] text-slate-500">Total</p><p class="text-xs font-bold text-slate-900">${inr(total)}</p></div>
+              <div><p class="text-[10px] text-slate-500">${isCust ? 'Received' : 'Paid'}</p><p class="text-xs font-bold text-emerald-700">${inr(paid)}</p></div>
+              <div><p class="text-[10px] text-slate-500">Due</p><p class="text-xs font-bold ${due > 0 ? 'text-rose-600' : 'text-slate-500'}">${inr(due)}</p></div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all ${status === 'Settled' ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeaderAndNav();
+      populateDropdowns();
+      renderOverview();
+      renderAccountsTab();
+      renderPartiesTab();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    // ==================== EVENTS ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      document.getElementById('txDate').value = todayISO();
+      renderAll();
+      if (state.sheetUrl) syncFromSheet(false);
+
+      // Navigation
+      document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderAll(); });
+      });
+
+      // Sync button
+      document.getElementById('syncSheetBtn').addEventListener('click', () => syncFromSheet(true));
+
+      // Filters
+      document.querySelectorAll('.type-pill').forEach(btn => {
+        btn.addEventListener('click', () => { state.typeFilter = btn.dataset.filterType; renderOverview(); if (window.lucide) lucide.createIcons(); });
+      });
+      document.getElementById('monthFilter').addEventListener('change', e => { state.monthFilter = e.target.value; renderOverview(); if (window.lucide) lucide.createIcons(); });
+      document.getElementById('accountFilter').addEventListener('change', e => { state.accountFilter = e.target.value; renderOverview(); if (window.lucide) lucide.createIcons(); });
+      document.getElementById('txSearch').addEventListener('input', e => { state.search = e.target.value.trim(); renderOverview(); if (window.lucide) lucide.createIcons(); });
+
+      // Add Transaction Modal
+      document.getElementById('openAddTxBtn').addEventListener('click', () => {
+        document.getElementById('txDate').value = todayISO();
+        openModal('txModal');
+      });
+      document.getElementById('closeTxModalBtn').addEventListener('click', () => closeModal('txModal'));
+      document.getElementById('txForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const tx = {
+          id: 'tx_' + Date.now(),
+          type: document.getElementById('txType').value,
+          amount: parseFloat(document.getElementById('txAmount').value) || 0,
+          date: document.getElementById('txDate').value || todayISO(),
+          accountId: document.getElementById('txAccount').value,
+          party: document.getElementById('txParty').value.trim(),
+          category: document.getElementById('txCategory').value,
+          ref: document.getElementById('txRef').value.trim(),
+          note: document.getElementById('txNote').value.trim(),
+          source: 'Dashboard'
+        };
+        if (tx.amount <= 0) return;
+
+        // Update selected account balance automatically
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        if (acc) acc.balance = Number(acc.balance || 0) + (tx.type === 'income' ? tx.amount : -tx.amount);
+
+        state.transactions.unshift(tx);
+        saveState(); renderAll(); closeModal('txModal');
+        document.getElementById('txForm').reset();
+
+        if (state.sheetUrl) {
+          pushPost({
+            action: 'addTx',
+            date: tx.date,
+            type: tx.type === 'income' ? 'Income' : 'Expense',
+            amount: tx.amount,
+            accountName: getAccountById(tx.accountId).name,
+            party: tx.party,
+            category: tx.category,
+            ref: tx.ref,
+            note: tx.note,
+            source: tx.source
+          });
+          pushPost({
+            action: 'saveState',
+            businessName: state.businessName,
+            accounts: state.accounts,
+            parties: state.parties
+          });
+          showToast('Entry saved & synced to Arosh Sheet!');
+        } else {
+          showToast('Entry saved locally!');
+        }
+      });
+
+      // Delete Transaction
+      document.getElementById('txList').addEventListener('click', e => {
+        const b = e.target.closest('[data-del-tx]');
+        if (!b) return;
+        const target = state.transactions.find(t => t.id === b.dataset.delTx);
+        if (!target) return;
+        const acc = state.accounts.find(a => a.id === target.accountId);
+        if (acc) acc.balance = Number(acc.balance || 0) - (target.type === 'income' ? target.amount : -target.amount);
+        state.transactions = state.transactions.filter(t => t.id !== target.id);
+        saveState(); renderAll();
+        if (state.sheetUrl) {
+          pushPost({
+            action: 'deleteTx',
+            date: target.date,
+            type: target.type === 'income' ? 'Income' : 'Expense',
+            amount: target.amount,
+            accountName: getAccountById(target.accountId).name,
+            party: target.party
+          });
+          pushPost({
+            action: 'saveState',
+            businessName: state.businessName,
+            accounts: state.accounts,
+            parties: state.parties
+          });
+          showToast('Deleted & synced to Sheet!');
+        } else {
+          showToast('Entry deleted');
+        }
+      });
+
+      // CSV Export
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const rows = [['Date', 'Type', 'Amount', 'Account', 'Party', 'Category', 'Ref', 'Note', 'Source']];
+        state.transactions.forEach(t => rows.push([t.date, t.type === 'income' ? 'Income' : 'Expense', t.amount, getAccountById(t.accountId).name, t.party, t.category, t.ref || '', t.note || '', t.source || 'Dashboard']));
+        downloadFile(rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), `${state.businessName.toLowerCase().replace(/\s+/g, '_')}_ledger.csv`, 'text/csv');
+      });
+
+      // Accounts Management
+      document.getElementById('openAddAccountBtn').addEventListener('click', () => {
+        document.getElementById('accountForm').reset();
+        document.getElementById('accId').value = '';
+        document.getElementById('accColor').value = '#059669';
+        document.getElementById('accountModalTitle').textContent = 'Add Business Account';
+        openModal('accountModal');
+      });
+      document.getElementById('closeAccountModalBtn').addEventListener('click', () => closeModal('accountModal'));
+      document.getElementById('saveAllAccountsBtn').addEventListener('click', pushAllStateToSheet);
+
+      document.getElementById('accountsManageGrid').addEventListener('click', e => {
+        const ed = e.target.closest('[data-edit-acc]');
+        const dl = e.target.closest('[data-del-acc]');
+        if (ed) {
+          const a = state.accounts.find(x => x.id === ed.dataset.editAcc);
+          if (!a) return;
+          document.getElementById('accId').value = a.id;
+          document.getElementById('accName').value = a.name;
+          document.getElementById('accKind').value = a.kind;
+          document.getElementById('accColor').value = a.color || '#059669';
+          document.getElementById('accBalance').value = a.balance || 0;
+          document.getElementById('accountModalTitle').textContent = `Edit ${a.name}`;
+          openModal('accountModal');
+        } else if (dl) {
+          state.accounts = state.accounts.filter(x => x.id !== dl.dataset.delAcc);
+          saveState(); renderAll(); pushAllStateToSheet();
+        }
+      });
+
+      document.getElementById('accountForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('accId').value;
+        const obj = {
+          id: id || ('acc_' + Date.now()),
+          name: document.getElementById('accName').value.trim(),
+          kind: document.getElementById('accKind').value,
+          color: document.getElementById('accColor').value || '#059669',
+          balance: parseFloat(document.getElementById('accBalance').value) || 0
+        };
+        if (id) {
+          const idx = state.accounts.findIndex(x => x.id === id);
+          if (idx >= 0) state.accounts[idx] = obj;
+        } else {
+          state.accounts.push(obj);
+        }
+        saveState(); renderAll(); closeModal('accountModal'); pushAllStateToSheet();
+      });
+
+      // Parties Management
+      document.querySelectorAll('.party-pill').forEach(btn => {
+        btn.addEventListener('click', () => { state.partyFilter = btn.dataset.partyFilter; renderPartiesTab(); if (window.lucide) lucide.createIcons(); });
+      });
+      document.getElementById('openAddPartyBtn').addEventListener('click', () => {
+        document.getElementById('partyForm').reset();
+        document.getElementById('partyId').value = '';
+        document.getElementById('partyModalTitle').textContent = 'Add Customer / Vendor';
+        openModal('partyModal');
+      });
+      document.getElementById('closePartyModalBtn').addEventListener('click', () => closeModal('partyModal'));
+
+      document.getElementById('partiesGrid').addEventListener('click', e => {
+        const sp = e.target.closest('[data-settle-party]');
+        const ep = e.target.closest('[data-edit-party]');
+        const dp = e.target.closest('[data-del-party]');
+        if (sp) {
+          const p = state.parties.find(x => x.id === sp.dataset.settleParty);
+          if (p) { p.paid = Number(p.total) || 0; saveState(); renderAll(); pushAllStateToSheet(); showToast(`${p.name} marked paid!`); }
+        } else if (ep) {
+          const p = state.parties.find(x => x.id === ep.dataset.editParty);
+          if (!p) return;
+          document.getElementById('partyId').value = p.id;
+          document.getElementById('partyType').value = p.type;
+          document.getElementById('partyName').value = p.name;
+          document.getElementById('partyTotal').value = p.total || 0;
+          document.getElementById('partyPaid').value = p.paid || 0;
+          document.getElementById('partyDue').value = p.dueDate || '';
+          document.getElementById('partyNote').value = p.note || '';
+          document.getElementById('partyModalTitle').textContent = `Edit ${p.name}`;
+          openModal('partyModal');
+        } else if (dp) {
+          state.parties = state.parties.filter(x => x.id !== dp.dataset.delParty);
+          saveState(); renderAll(); pushAllStateToSheet();
+        }
+      });
+
+      document.getElementById('partyForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('partyId').value;
+        const obj = {
+          id: id || ('party_' + Date.now()),
+          type: document.getElementById('partyType').value,
+          name: document.getElementById('partyName').value.trim(),
+          total: parseFloat(document.getElementById('partyTotal').value) || 0,
+          paid: parseFloat(document.getElementById('partyPaid').value) || 0,
+          dueDate: document.getElementById('partyDue').value || '',
+          note: document.getElementById('partyNote').value.trim()
+        };
+        if (id) {
+          const idx = state.parties.findIndex(x => x.id === id);
+          if (idx >= 0) state.parties[idx] = obj;
+        } else {
+          state.parties.push(obj);
+        }
+        saveState(); renderAll(); closeModal('partyModal'); pushAllStateToSheet();
+      });
+
+      // Settings & Backup
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.businessName = document.getElementById('settingBizName').value.trim() || 'Arosh';
+        state.sheetUrl = document.getElementById('settingSheetUrl').value.trim();
+        saveState(); renderAll();
+        showToast('Settings saved!');
+        if (state.sheetUrl) syncFromSheet(true);
+      });
+      document.getElementById('pushAllStateBtn').addEventListener('click', pushAllStateToSheet);
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile(JSON.stringify({
+          businessName: state.businessName,
+          accounts: state.accounts,
+          transactions: state.transactions,
+          parties: state.parties
+        }, null, 2), `${state.businessName.toLowerCase().replace(/\s+/g, '_')}_backup.json`, 'application/json');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            const d = JSON.parse(ev.target.result);
+            if (d.businessName) state.businessName = d.businessName;
+            if (Array.isArray(d.accounts) && d.accounts.length) state.accounts = d.accounts;
+            if (Array.isArray(d.transactions)) state.transactions = d.transactions;
+            if (Array.isArray(d.parties)) state.parties = d.parties;
+            saveState(); renderAll(); pushAllStateToSheet();
+            showToast('Backup restored!');
+          } catch (err) { showToast('Invalid JSON file'); }
+        };
+        r.readAsText(f); e.target.value = '';
+      });
+    });
+  </script>
+</body>
+</html>
